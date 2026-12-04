@@ -17,6 +17,8 @@ export interface PromptSet {
   discussion: string[];
   /** The discussion pause in the Farewell pack ({name} is the person leaving). */
   farewellDiscussion: string[];
+  /** The Emoji round in the Farewell pack. */
+  farewellEmoji: string[];
   /** Big-screen commentary. Picked deterministically per moment, so it doesn't flicker. */
   commentary: {
     voting: string[];
@@ -198,6 +200,22 @@ const EN: PromptSet = {
     "Nobody knows, and that's the beauty of it",
   ],
   safetyEmoji: ["🔥🐶☕", "🤡🎪🚀", "🙈🙉🙊", "📉😬📈", "🐌⏳💤", "🧯🔥🧯", "🤷‍♀️🤷🤷‍♂️", "🎢🤢🎉", "🦆🔍🐛"],
+  farewellEmoji: [
+    "{name}'s last day, in three emoji",
+    "{name}'s next job, in emoji",
+    "{name} at the coffee machine, in emoji",
+    "{name}'s commute, in emoji",
+    "{name}'s first week of freedom, in emoji",
+    "Working with {name}, in three emoji",
+    "{name}'s farewell party, in emoji",
+    "What {name} is taking home in the cardboard box",
+    "{name}'s reaction to this game, in emoji",
+    "Your face when you heard {name} was leaving",
+    "{name}'s superpower, in emoji",
+    "{name}'s Friday afternoon, in emoji",
+    "The office after {name} leaves, in emoji",
+    "{name} in five years, in emoji",
+  ],
   farewellDiscussion: [
     "{name}, is any of that true?",
     "Story time: who has a memory of {name} like this?",

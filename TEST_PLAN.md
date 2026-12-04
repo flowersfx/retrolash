@@ -256,7 +256,7 @@ Play one full game with Warm-up → The Sprint → Last Lash.
 |---|------|----------|
 | 19.1 | Lobby: pick Sprint format "Farewell 👋" | A "Who are we saying goodbye to?" field appears; rounds switch to Warm-up, Emoji Only, The Sprint, Kudos |
 | 19.2 | Type a name (e.g. Tomas) and press Enter | The line-up says "Farewell, Tomas!"; the round intro has a farewell blurb |
-| 19.3 | Play the farewell round | Every prompt is about Tomas, none shows "{name}"; the discussion box has farewell lines; it's read aloud with the name |
+| 19.3 | Play the Emoji and farewell rounds | Every prompt in both is about Tomas, none shows "{name}"; the discussion box has farewell lines; it's read aloud with the name |
 | 19.4 | Swedish | "Hej då, Tomas!", prompts read naturally (no "Tomass") |
 | 19.5 | Switch back to Classic mix | The usual rounds come back (if you hadn't changed them) |
 

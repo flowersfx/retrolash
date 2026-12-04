@@ -380,15 +380,22 @@ for (const n of [3, 4, 7, 8, 9, 10, 11, 16]) {
   for (const n of ["Ann", "Bo", "Cy", "Di"]) join(n, { t: "helloPlayer", name: n });
   const titles = g.hostView().plan.map((r) => r.title);
   assert.ok(titles.some((x) => x.startsWith("Farewell, Tomas!")), `the Sprint is titled after Tomas: ${titles}`);
-  set({ rounds: ["retro"], sprintRounds: 1 });
+  set({ rounds: ["emoji", "retro"], sprintRounds: 1 });
   g.onMessage(JSON.stringify({ t: "start" }), h);
   g.advance(); // answering
   const ps = g.state.rounds[g.state.roundIndex].matchups.map((m) => m.prompt);
-  assert.ok(ps.length > 0 && ps.every((p) => !p.includes("{name}")), "every {name} filled in");
-  assert.ok(ps.some((p) => p.includes("Tomas")), "prompts are about Tomas");
+  assert.equal(g.state.rounds[g.state.roundIndex].kind, "emoji");
+  assert.ok(ps.length > 0 && ps.every((p) => p.includes("Tomas") && !p.includes("{name}")), `emoji prompts about Tomas: ${ps}`);
+  for (const c of cs.filter((x) => x.id !== "h"))
+    for (const m of g.state.rounds[g.state.roundIndex].matchups.filter((x) => x.playerIds.includes(g.pidOf(c)!)))
+      g.onMessage(JSON.stringify({ t: "answer", matchupId: m.id, text: "👋🎉" }), c);
+  while (g.state.plan[g.state.roundIndex] !== "retro" || g.state.phase !== "answering") g.advance();
+  const sp = g.state.rounds[g.state.roundIndex].matchups.map((m) => m.prompt);
+  assert.ok(sp.length > 0 && sp.every((p) => !p.includes("{name}")), "every {name} filled in");
+  assert.ok(sp.some((p) => p.includes("Tomas")), "Sprint prompts are about Tomas");
   g.dispose();
   for (const lang of ["en", "sv"] as const)
-    for (const p of prompts(lang).packs.farewell)
+    for (const p of [...prompts(lang).packs.farewell, ...prompts(lang).farewellEmoji])
       assert.ok(p.includes("{name}"), `${lang} farewell prompt without {name}: ${p}`);
 }
 

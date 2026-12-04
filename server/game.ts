@@ -1430,8 +1430,10 @@ export class GameRoom {
     const { lang, pack } = s.settings;
     const set = prompts(lang);
     const used = new Set(s.usedPrompts);
-    const farewell = kind === "retro" ? this.farewellName() : null;
-    const base = (kind === "warmup" ? set.warmup : kind === "emoji" ? set.emoji : sprintPrompts(lang, pack)).map((p) =>
+    // A farewell is about the person leaving in the Sprint and the Emoji round (warm-up jokes fit anyone).
+    const farewell = kind === "retro" || kind === "emoji" ? this.farewellName() : null;
+    const emoji = farewell ? set.farewellEmoji : set.emoji;
+    const base = (kind === "warmup" ? set.warmup : kind === "emoji" ? emoji : sprintPrompts(lang, pack)).map((p) =>
       farewell ? withName(p, farewell) : p,
     );
     // A small pack runs out with big teams; top up from the classic mix
