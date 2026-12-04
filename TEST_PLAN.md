@@ -250,6 +250,16 @@ Play one full game with Warm-up → The Sprint → Last Lash.
 | 18.6 | End a round with scores | The voice line plays first, then rows land one by one from last place up, a drumroll, then the leader (fanfare and "new leader" callout on a lead change) |
 | 18.7 | Set answer time to 90 s | The countdown is back, as before |
 
+## 19. Farewell pack (v0.8.9)
+
+| # | Step | Expected |
+|---|------|----------|
+| 19.1 | Lobby: pick Sprint format "Farewell 👋" | A "Who are we saying goodbye to?" field appears; rounds switch to Warm-up, Emoji Only, The Sprint, Kudos |
+| 19.2 | Type a name (e.g. Tomas) and press Enter | The line-up says "Farewell, Tomas!"; the round intro has a farewell blurb |
+| 19.3 | Play the farewell round | Every prompt is about Tomas, none shows "{name}"; the discussion box has farewell lines; it's read aloud with the name |
+| 19.4 | Swedish | "Hej då, Tomas!", prompts read naturally (no "Tomass") |
+| 19.5 | Switch back to Classic mix | The usual rounds come back (if you hadn't changed them) |
+
 ## Known gaps to check while testing
 
 - A phone that rejoins from a *different browser* with the same name can only take over once the old connection is gone (up to ~20 s after the phone slept). Until then it gets "Name 2"; remove the stale one in the lobby.

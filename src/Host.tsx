@@ -64,7 +64,7 @@ import {
   type Settings,
   type VoterView,
 } from "../shared/types";
-import { pick } from "../shared/prompts";
+import { farewellName, pick, withName } from "../shared/prompts";
 
 type Send = (m: ClientMessage) => void;
 
@@ -507,6 +507,7 @@ function Stage({ view, send, msLeft, screen }: { view: HostView; send: Send; msL
           msLeft={msLeft}
           spoken={!!view.say?.length}
           discussion={view.settings.discussionSeconds}
+          farewell={farewellName(view.settings)}
         />
       ) : null;
     case "pollResult":
@@ -774,6 +775,8 @@ function SettingsPanel({
   const [lash, setLash] = useState(settings.lashPrompt);
   const [previous, setPrevious] = useState(settings.previousItems.join("\n"));
   useEffect(() => setLash(settings.lashPrompt), [settings.lashPrompt]);
+  const [honoree, setHonoree] = useState(settings.honoree);
+  useEffect(() => setHonoree(settings.honoree), [settings.honoree]);
 
   const update = (s: Partial<Settings>) => send({ t: "settings", settings: s });
   const toggleRound = (k: RoundKind) => {
@@ -808,6 +811,22 @@ function SettingsPanel({
                 ))}
               </select>
             </div>
+            {settings.pack === "farewell" && (
+              <>
+                <span className="set-label">{t.settings.honoree}</span>
+                <div>
+                  <input
+                    className="pill-select"
+                    value={honoree}
+                    maxLength={24}
+                    placeholder={t.settings.honoreePlaceholder}
+                    onChange={(e) => setHonoree(e.target.value)}
+                    onBlur={() => honoree !== settings.honoree && update({ honoree })}
+                    onKeyDown={(e) => e.key === "Enter" && update({ honoree })}
+                  />
+                </div>
+              </>
+            )}
           </>
         )}
 
@@ -1061,7 +1080,9 @@ function Intro({ view }: { view: HostView }) {
     <div className="intro">
       <div className="intro-num">{t.stage.round(view.roundNumber)}</div>
       <h1 className="intro-title">{view.roundTitle}</h1>
-      <p className="intro-blurb">{kind && t.blurbs[kind]}</p>
+      <p className="intro-blurb">
+        {kind === "retro" && farewellName(view.settings) ? t.farewellBlurb(farewellName(view.settings)!) : kind && t.blurbs[kind]}
+      </p>
       {kind === "retro" && view.settings.pack !== "mix" && (
         <p className="intro-pack">{t.stage.format(t.packs[view.settings.pack])}</p>
       )}
@@ -1268,6 +1289,7 @@ function Matchup({
   msLeft,
   spoken,
   discussion,
+  farewell,
 }: {
   m: MatchupView;
   kind?: RoundKind;
@@ -1277,6 +1299,8 @@ function Matchup({
   msLeft: number | null;
   spoken: boolean;
   discussion: number;
+  /** Farewell pack: the person leaving (its own discussion lines). */
+  farewell?: string | null;
 }) {
   const t = useT();
   const P = usePrompts();
@@ -1451,7 +1475,7 @@ function Matchup({
       {extras && kind === "retro" && discussion !== NO_TALK && (
         <div className="discuss slide-up">
           <span className="discuss-label">{t.stage.letsTalk}</span>
-          {pick(P.discussion, m.id)}
+          {farewell ? withName(pick(P.farewellDiscussion, m.id), farewell) : pick(P.discussion, m.id)}
         </div>
       )}
     </div>

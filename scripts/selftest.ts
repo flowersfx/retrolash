@@ -358,6 +358,40 @@ for (const n of [3, 4, 7, 8, 9, 10, 11, 16]) {
   g.dispose();
 }
 
+// Farewell pack: sets up farewell rounds, fills in the name, and goes back cleanly.
+{
+  const cs: FakeConn[] = [];
+  const g = new GameRoom({ id: "bye", storage: { get: async () => undefined, put: async () => {} }, getConnections: () => cs });
+  await g.onStart();
+  const join = (id: string, hello: object) => {
+    const c = new FakeConn(id);
+    cs.push(c);
+    g.onMessage(JSON.stringify(hello), c);
+    return c;
+  };
+  const h = join("h", { t: "helloHost" });
+  const set = (settings: object) => g.onMessage(JSON.stringify({ t: "settings", settings }), h);
+  set({ pack: "farewell" });
+  assert.deepEqual(g.state.settings.rounds, ["warmup", "emoji", "retro", "kudos"], "farewell rounds");
+  set({ pack: "mix" });
+  assert.ok(g.state.settings.rounds.includes("lastlash"), "back to the usual retro");
+  set({ pack: "farewell", honoree: "  Tomas  " });
+  assert.equal(g.state.settings.honoree, "Tomas");
+  for (const n of ["Ann", "Bo", "Cy", "Di"]) join(n, { t: "helloPlayer", name: n });
+  const titles = g.hostView().plan.map((r) => r.title);
+  assert.ok(titles.some((x) => x.startsWith("Farewell, Tomas!")), `the Sprint is titled after Tomas: ${titles}`);
+  set({ rounds: ["retro"], sprintRounds: 1 });
+  g.onMessage(JSON.stringify({ t: "start" }), h);
+  g.advance(); // answering
+  const ps = g.state.rounds[g.state.roundIndex].matchups.map((m) => m.prompt);
+  assert.ok(ps.length > 0 && ps.every((p) => !p.includes("{name}")), "every {name} filled in");
+  assert.ok(ps.some((p) => p.includes("Tomas")), "prompts are about Tomas");
+  g.dispose();
+  for (const lang of ["en", "sv"] as const)
+    for (const p of prompts(lang).packs.farewell)
+      assert.ok(p.includes("{name}"), `${lang} farewell prompt without {name}: ${p}`);
+}
+
 // Voice effect: studio by default, radio or off on request, anything else falls back.
 {
   const cs: FakeConn[] = [];

@@ -15,6 +15,8 @@ export interface PromptSet {
   safetyEmoji: string[];
   /** Shown during the Sprint discussion pause, to turn laughs into talk. */
   discussion: string[];
+  /** The discussion pause in the Farewell pack ({name} is the person leaving). */
+  farewellDiscussion: string[];
   /** Big-screen commentary. Picked deterministically per moment, so it doesn't flicker. */
   commentary: {
     voting: string[];
@@ -150,6 +152,34 @@ const EN: PromptSet = {
       "What I'd shout from the rooftops if I could",
       "Something that deserves a thank-you note",
     ],
+    // Farewell: saying goodbye to a colleague. {name} is filled in from the lobby.
+    // Light and kind, and answerable by people who barely know them.
+    farewell: [
+      "The real reason {name} is leaving, according to the rumours",
+      "{name}'s new job title, as a movie title",
+      "{name}'s out-of-office reply, forever",
+      "The first thing {name} will do now that there are no more stand-ups",
+      "A warning label for whoever takes over {name}'s desk",
+      "Something we should name in {name}'s honour",
+      "{name}'s farewell speech, in five words",
+      "The thing {name} will miss most about this place (be honest)",
+      "The thing {name} will definitely NOT miss",
+      "A going-away gift for {name} that costs less than a coffee",
+      "{name}'s last message in the team chat",
+      "What {name} will write on LinkedIn about this job",
+      "A secret talent {name} has been hiding from us",
+      "The title of {name}'s autobiography",
+      "The best advice for {name}'s new colleagues",
+      "What the office will sound like without {name}",
+      "The plaque we'll put up where {name} used to sit",
+      "The song that should play as {name} walks out the door",
+      "{name} in the year 2035: what are they up to?",
+      "The one meeting {name} should be allowed to skip forever",
+      "A new public holiday named after {name}: how do we celebrate it?",
+      "Something {name} taught us, as a motivational poster",
+      "If {name} were a coffee order",
+      "The headline when {name} gets famous at the new place",
+    ],
   },
   safetyQuips: [
     "Synergy, but louder",
@@ -168,6 +198,14 @@ const EN: PromptSet = {
     "Nobody knows, and that's the beauty of it",
   ],
   safetyEmoji: ["🔥🐶☕", "🤡🎪🚀", "🙈🙉🙊", "📉😬📈", "🐌⏳💤", "🧯🔥🧯", "🤷‍♀️🤷🤷‍♂️", "🎢🤢🎉", "🦆🔍🐛"],
+  farewellDiscussion: [
+    "{name}, is any of that true?",
+    "Story time: who has a memory of {name} like this?",
+    "{name}, which answer are you framing?",
+    "What will we actually miss about working with {name}?",
+    "Anyone want to add a real thank-you?",
+    "{name}, any advice for us before you go?",
+  ],
   discussion: [
     "Is there something real behind the winning answer?",
     "What would have prevented this?",
@@ -215,6 +253,19 @@ const SETS: Record<Lang, PromptSet> = { en: EN, sv: SV };
 
 export function prompts(lang: Lang | undefined): PromptSet {
   return SETS[lang ?? "en"] ?? EN;
+}
+
+/** The Farewell pack's stand-in when no name is given. */
+export const FAREWELL_SOMEONE: Record<Lang, string> = { en: "our colleague", sv: "vår kollega" };
+
+/** Who a Farewell game says goodbye to (a stand-in without a name), or null for a normal retro. */
+export function farewellName(s: { pack: PackId; honoree?: string; lang: Lang }): string | null {
+  return s.pack === "farewell" ? s.honoree?.trim() || FAREWELL_SOMEONE[s.lang] : null;
+}
+
+/** Fill in the person we're saying goodbye to ({name} in the Farewell pack). */
+export function withName(text: string, name: string) {
+  return text.replaceAll("{name}", name);
 }
 
 /** Sprint prompts for a pack. "mix" is the classic list. */

@@ -21,6 +21,7 @@ import {
   NO_TALK,
   standingsTiming,
   promptsEach,
+  FAREWELL_ROUNDS,
   PACKS,
   PLATE_COLORS,
   REACTIONS,
@@ -57,7 +58,7 @@ import {
 } from "../shared/types";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { roundTitle, spokenTitle, strings, titledPlan } from "../shared/i18n";
-import { prompts, shuffle, sprintPrompts } from "../shared/prompts";
+import { farewellName, prompts, shuffle, sprintPrompts, withName } from "../shared/prompts";
 
 // ---------- runtime contract ----------
 
@@ -564,6 +565,13 @@ export class GameRoom {
         if (s.phase !== "lobby") return;
         const prev = s.settings;
         const next = { ...prev, ...msg.settings };
+        // Picking the Farewell pack sets up a farewell: fun rounds, the farewell
+        // prompts and kudos. Leaving it with those rounds untouched goes back to the usual retro.
+        if (msg.settings.pack && msg.settings.rounds === undefined && msg.settings.pack !== prev.pack) {
+          const same = (a: RoundKind[], b: RoundKind[]) => a.length === b.length && a.every((k) => b.includes(k));
+          if (msg.settings.pack === "farewell") next.rounds = [...FAREWELL_ROUNDS];
+          else if (prev.pack === "farewell" && same(prev.rounds, FAREWELL_ROUNDS)) next.rounds = [...DEFAULT_SETTINGS.rounds];
+        }
         // Switching language swaps the final prompt too, unless it was customised.
         if (
           msg.settings.lang &&
@@ -807,7 +815,7 @@ export class GameRoom {
     const occurrence = s.plan.slice(0, s.roundIndex).filter((k) => k === kind).length;
     s.rounds[s.roundIndex] = {
       kind,
-      title: titledPlan(s.plan, s.settings.lang)[s.roundIndex].title,
+      title: this.titled(s.plan)[s.roundIndex].title,
       multiplier: multiplier(kind, occurrence),
       matchups: [],
       lashAnswers: [],
@@ -1193,7 +1201,7 @@ export class GameRoom {
     const s = this.state;
     if (!this.speech?.enabled || !s.settings.speech) return;
     const t = this.t();
-    const plan = titledPlan(this.currentPlan(), s.settings.lang);
+    const plan = this.titled(this.currentPlan());
     this.speech.prefetch([
       ...plan.map((r, i) => this.line(t.spoken.round(i + 1, spokenTitle(r.title)), "lib")),
       this.line(s.settings.lashPrompt),
@@ -1422,10 +1430,13 @@ export class GameRoom {
     const { lang, pack } = s.settings;
     const set = prompts(lang);
     const used = new Set(s.usedPrompts);
-    const base =
-      kind === "warmup" ? set.warmup : kind === "emoji" ? set.emoji : sprintPrompts(lang, pack);
-    // A small pack runs out with big teams; top up from the classic mix.
-    const fallback = kind === "retro" && pack !== "mix" ? set.retro : [];
+    const farewell = kind === "retro" ? this.farewellName() : null;
+    const base = (kind === "warmup" ? set.warmup : kind === "emoji" ? set.emoji : sprintPrompts(lang, pack)).map((p) =>
+      farewell ? withName(p, farewell) : p,
+    );
+    // A small pack runs out with big teams; top up from the classic mix
+    // (a farewell tops up with warm-up jokes: sprint questions don't fit).
+    const fallback = kind !== "retro" || pack === "mix" ? [] : farewell ? set.warmup : set.retro;
     const custom =
       kind === "retro" ? s.settings.customPrompts.filter((p) => !used.has(p)) : [];
     const pool = [
@@ -1439,6 +1450,16 @@ export class GameRoom {
     // Custom prompts come first in the pool but shouldn't all land on the
     // same players, so shuffle the final selection.
     return shuffle(picked);
+  }
+
+  /** The person a Farewell game says goodbye to, or null for a normal retro. */
+  farewellName(): string | null {
+    return farewellName(this.state.settings);
+  }
+
+  /** Round titles for a plan (the Sprint is "Farewell, Tomas!" in the Farewell pack). */
+  titled(plan: RoundKind[]) {
+    return titledPlan(plan, this.state.settings.lang, this.farewellName());
   }
 
   round(): Round | undefined {
@@ -1656,7 +1677,7 @@ export class GameRoom {
       roundCount: plan.length,
       roundKind: round?.kind,
       roundTitle: round?.title,
-      plan: titledPlan(plan, s.settings.lang),
+      plan: this.titled(plan),
       remainingMs: this.remainingMs(),
       pausedMs: s.pausedMs,
       doneIds: this.doneIds(),
@@ -1924,6 +1945,7 @@ function sanitizeSettings(s: Settings): Settings {
     previousItems: list(s.previousItems, MAX_PREVIOUS_ITEMS, MAX_LASH_LENGTH),
     lang,
     pack: PACKS.includes(s.pack) ? s.pack : DEFAULT_SETTINGS.pack,
+    honoree: clean(s.honoree, 24),
     speech: s.speech !== false,
     trios: s.trios !== false,
     promptsEach: clamp(s.promptsEach, 0, 2, DEFAULT_SETTINGS.promptsEach),

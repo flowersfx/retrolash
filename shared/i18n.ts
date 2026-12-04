@@ -18,7 +18,12 @@ const en = {
     "4ls": "4Ls",
     sailboat: "Sailboat ⛵",
     msg: "Mad · Sad · Glad",
+    farewell: "Farewell 👋",
   } as Record<PackId, string>,
+  /** The Sprint's title and blurb in the Farewell pack. */
+  farewellTitle: (name: string) => `Farewell, ${name}!`,
+  farewellBlurb: (name: string) =>
+    `Same game, all about ${name}. Be kind, be funny: you don't need to know ${name} well to play.`,
   moods: ["Sunny", "Mostly good", "Meh", "Rough", "Stormy"],
   followupOptions: ["Done", "Partly", "Not done"],
   errors: {
@@ -127,6 +132,8 @@ const en = {
     promptsAuto: (n: number) => `Auto (2, or 1 with ${n}+ players)`,
     theme: "Look",
     themes: { studio: "Studio", party: "Party" } as Record<ThemeId, string>,
+    honoree: "Who are we saying goodbye to?",
+    honoreePlaceholder: "Name",
     voiceFx: "Voice effect",
     voiceFxs: { studio: "Studio plate (bigger rooms)", radio: "Old radio (cosy, retro)", off: "None" } as Record<VoiceFxId, string>,
   },
@@ -337,7 +344,11 @@ const sv: Strings = {
     "4ls": "4L",
     sailboat: "Segelbåten ⛵",
     msg: "Arg · Ledsen · Glad",
+    farewell: "Avsked 👋",
   },
+  farewellTitle: (name) => `Hej då, ${name}!`,
+  farewellBlurb: (name) =>
+    `Samma spel, men allt handlar om ${name}. Var snäll, var rolig: du behöver inte känna ${name} väl för att vara med.`,
   moods: ["Soligt", "Mest bra", "Sådär", "Tungt", "Stormigt"],
   followupOptions: ["Klart", "Delvis", "Inte gjort"],
   errors: {
@@ -446,6 +457,8 @@ const sv: Strings = {
     promptsAuto: (n) => `Auto (2, eller 1 med ${n}+ spelare)`,
     theme: "Stil",
     themes: { studio: "Studio", party: "Fest" },
+    honoree: "Vem säger vi hej då till?",
+    honoreePlaceholder: "Namn",
     voiceFx: "Rösteffekt",
     voiceFxs: { studio: "Studioplatta (större rum)", radio: "Gammal radio (mysig, retro)", off: "Ingen" },
   },
@@ -650,16 +663,17 @@ export function strings(lang: Lang | undefined): Strings {
 }
 
 /** Title for the n-th (0-based) occurrence of a round kind in the plan. */
-export function roundTitle(kind: RoundKind, occurrence: number, total: number, lang: Lang) {
+/** `farewell`: the name of the person leaving, when the Sprint uses the Farewell pack. */
+export function roundTitle(kind: RoundKind, occurrence: number, total: number, lang: Lang, farewell?: string | null) {
   const t = strings(lang);
-  const base = t.rounds[kind];
+  const base = kind === "retro" && farewell ? t.farewellTitle(farewell) : t.rounds[kind];
   return total > 1 ? `${base} · ${t.part(occurrence + 1)}` : base;
 }
 
-export function titledPlan(plan: RoundKind[], lang: Lang) {
+export function titledPlan(plan: RoundKind[], lang: Lang, farewell?: string | null) {
   return plan.map((kind, i) => {
     const occurrence = plan.slice(0, i).filter((k) => k === kind).length;
     const total = plan.filter((k) => k === kind).length;
-    return { kind, title: roundTitle(kind, occurrence, total, lang) };
+    return { kind, title: roundTitle(kind, occurrence, total, lang, farewell) };
   });
 }

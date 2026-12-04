@@ -13,8 +13,10 @@ export type Lang = "en" | "sv";
 export const LANGS: Lang[] = ["en", "sv"];
 
 /** Sprint prompt packs, after common retro formats. */
-export type PackId = "mix" | "ssc" | "4ls" | "sailboat" | "msg";
-export const PACKS: PackId[] = ["mix", "ssc", "4ls", "sailboat", "msg"];
+export type PackId = "mix" | "ssc" | "4ls" | "sailboat" | "msg" | "farewell";
+export const PACKS: PackId[] = ["mix", "ssc", "4ls", "sailboat", "msg", "farewell"];
+/** Rounds the Farewell pack switches to: fun rounds, the farewell prompts and kudos (no sprint check-in or action items). */
+export const FAREWELL_ROUNDS: RoundKind[] = ["warmup", "emoji", "retro", "kudos"];
 
 /** Rounds the facilitator can switch on/off, in play order. "followup" is automatic. */
 export const TOGGLEABLE_ROUNDS: RoundKind[] = ["checkin", "warmup", "emoji", "retro", "kudos", "lastlash"];
@@ -49,6 +51,8 @@ export interface Settings {
   lang: Lang;
   /** Which prompt pack The Sprint uses. */
   pack: PackId;
+  /** Farewell pack: who we're saying goodbye to (fills {name} in its prompts). */
+  honoree: string;
   /** Read round titles and prompts aloud on the big screen (when the server has speech). */
   speech: boolean;
   /** With TRIO_MIN_PLAYERS or more, matchups are three answers at once (shorter rounds). */
@@ -93,6 +97,7 @@ export const DEFAULT_SETTINGS: Settings = {
   previousItems: [],
   lang: "en",
   pack: "mix",
+  honoree: "",
   speech: true,
   trios: true,
   promptsEach: 0,
