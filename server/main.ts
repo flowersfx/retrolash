@@ -55,13 +55,14 @@ const speech = new AzureSpeech({
   region: process.env.SPEECH_REGION,
   key: process.env.SPEECH_KEY,
   voices: {
-    en: process.env.SPEECH_VOICE_EN ?? "en-US-JennyNeural",
+    // Ava Multilingual since v0.9.1 (sounded the most natural next to Jenny, Andrew, Emma, Aria, Sonia, Ryan).
+    en: process.env.SPEECH_VOICE_EN ?? "en-US-AvaMultilingualNeural",
     sv: process.env.SPEECH_VOICE_SV ?? "sv-SE-SofieNeural",
     // Selma (female); alternatives Noora (female) and Harri (male).
     fi: process.env.SPEECH_VOICE_FI ?? "fi-FI-SelmaNeural",
   },
-  // Jenny has a cheerful style; Sofie has none, so Swedish stays plain unless set.
-  styles: { en: process.env.SPEECH_STYLE_EN ?? "cheerful", sv: process.env.SPEECH_STYLE_SV ?? "", fi: process.env.SPEECH_STYLE_FI ?? "" },
+  // None of the default voices has a speaking style (Ava has none; Jenny's "cheerful" was the old English default).
+  styles: { en: process.env.SPEECH_STYLE_EN ?? "", sv: process.env.SPEECH_STYLE_SV ?? "", fi: process.env.SPEECH_STYLE_FI ?? "" },
   fake: process.env.TTS_FAKE === "1",
   log: (...args) => log(...args),
 });

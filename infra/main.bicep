@@ -30,7 +30,7 @@ param speechResourceId string = ''
 param customDomains array = []
 
 @description('Neural voices per language.')
-param speechVoiceEn string = 'en-US-JennyNeural'
+param speechVoiceEn string = 'en-US-AvaMultilingualNeural'
 param speechVoiceSv string = 'sv-SE-SofieNeural'
 param speechVoiceFi string = 'fi-FI-SelmaNeural'
 
