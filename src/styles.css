@@ -119,9 +119,15 @@ input:focus, textarea:focus { border-color: var(--a); }
 /* ---------- host ---------- */
 
 .host {
-  min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto;
-  padding: 1.5vw 2.5vw; gap: 1.5vw;
-  font-size: clamp(14px, 1.15vw, 26px);
+  min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto;
+  /* Sized by the smaller of width and height (16:9 → the same either way), so a short
+     window (browser toolbar, TV overscan) shrinks instead of scrolling. --fit is set
+     by useFitToScreen when a screen's content is still too tall. */
+  padding: min(1.5vw, 2.6vh) min(2.5vw, 4.4vh); gap: min(1.5vw, 2.6vh);
+  font-size: calc(clamp(9px, min(1.15vw, 2.04vh), 26px) * var(--fit, 1));
+  /* Cards waiting off-screen to fly in (translateY(60vh)…) mustn't stretch the page and
+     add a scrollbar. The box grows with real content, so only those are cut. */
+  overflow: hidden; overflow: clip;
 }
 .host-header { display: flex; align-items: center; gap: 1.5rem; }
 .header-right { margin-left: auto; display: flex; align-items: center; gap: 1rem; }

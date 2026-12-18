@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type RefObject,
 } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { joinUrl, makeCode, screenUrl, useCountdown, useRoom, type RoomEvent } from "./net";
@@ -113,6 +114,50 @@ function stageKey(v: HostView) {
   }
 }
 
+/** How far the big screen may shrink its type to fit the window. */
+const MIN_FIT = 0.7;
+
+/**
+ * Shrink the big screen's type (--fit) until the page fits the window height,
+ * so nothing ends up below the fold on a TV (720p, overscan, a browser toolbar).
+ * The summary and the lobby with all settings open may scroll instead.
+ * offsetHeight ignores transforms, so cards flying in or out don't count.
+ */
+function useFitToScreen(ref: RefObject<HTMLElement | null>, key: string, scroll: boolean) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let frame = 0;
+    const fit = () => {
+      frame = 0;
+      el.style.setProperty("--fit", "1");
+      if (scroll || el.querySelector(".settings-grid")) return;
+      let f = 1;
+      for (let i = 0; i < 4; i++) {
+        const over = el.offsetHeight / window.innerHeight;
+        if (over <= 1.001 || f === MIN_FIT) break;
+        f = Math.max(MIN_FIT, (f / over) * 0.99);
+        el.style.setProperty("--fit", f.toFixed(3));
+      }
+    };
+    const later = () => {
+      if (!frame) frame = requestAnimationFrame(fit);
+    };
+    fit();
+    const ro = new ResizeObserver(later);
+    ro.observe(el);
+    const stage = el.querySelector(".stage");
+    if (stage) ro.observe(stage);
+    window.addEventListener("resize", later);
+    void document.fonts?.ready.then(later);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", later);
+      cancelAnimationFrame(frame);
+    };
+  }, [ref, key, scroll]);
+}
+
 /** The view the stage shows: lags behind the live view while the old screen exits. */
 function useStaged(view: HostView | null) {
   const [shown, setShown] = useState(view);
@@ -193,6 +238,8 @@ export default function Host({ code, screen = false }: { code: string; screen?: 
   const send: Send = useMemo(() => (screen ? () => {} : room.send), [screen, room.send]);
   const seconds = useCountdown(view?.remainingMs, receivedAt);
   const { shown, exiting } = useStaged(view);
+  const hostRef = useRef<HTMLElement>(null);
+  useFitToScreen(hostRef, shown ? stageKey(shown) : "", shown?.phase === "summary");
   useTheme(view?.settings.theme);
   useEffect(() => setVoiceFx(view?.settings.voiceFx), [view?.settings.voiceFx]);
 
@@ -274,7 +321,7 @@ export default function Host({ code, screen = false }: { code: string; screen?: 
 
   return (
     <LangContext.Provider value={lang}>
-      <main className={`host phase-${shown.phase} kind-${shown.roundKind ?? "none"} ${screen ? "is-screen" : ""}`}>
+      <main ref={hostRef} className={`host phase-${shown.phase} kind-${shown.roundKind ?? "none"} ${screen ? "is-screen" : ""}`}>
         <HostHeader view={view} seconds={seconds} paused={paused} connected={connected} />
 
         <section className="host-body">
