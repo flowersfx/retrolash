@@ -29,9 +29,10 @@ param speechResourceId string = ''
 @description('Custom domains bound to the app, e.g. [{ name, certificateId, bindingType }]. deploy.ps1 passes the current ones through, so a redeploy never drops them. Add new ones with az containerapp hostname add/bind (managed certificate).')
 param customDomains array = []
 
-@description('Neural voices for the two languages.')
+@description('Neural voices per language.')
 param speechVoiceEn string = 'en-US-JennyNeural'
 param speechVoiceSv string = 'sv-SE-SofieNeural'
+param speechVoiceFi string = 'fi-FI-SelmaNeural'
 
 var name = 'retrolash'
 var storageName = take('retrolash${uniqueString(resourceGroup().id)}', 24)
@@ -54,6 +55,7 @@ var speechEnv = useSpeech
       { name: 'SPEECH_KEY', secretRef: 'speech-key' }
       { name: 'SPEECH_VOICE_EN', value: speechVoiceEn }
       { name: 'SPEECH_VOICE_SV', value: speechVoiceSv }
+      { name: 'SPEECH_VOICE_FI', value: speechVoiceFi }
     ]
   : []
 

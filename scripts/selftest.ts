@@ -1,6 +1,6 @@
 // Quick checks for the pure helpers in shared/. Run: npx tsx scripts/selftest.ts
 import assert from "node:assert/strict";
-import { DEFAULT_SETTINGS, PACKS, emojiOnly, parsePreviousItems, places, planRounds, promptsEach } from "../shared/types";
+import { DEFAULT_SETTINGS, PACKS, emojiOnly, parsePreviousItems, pickLang, places, planRounds, promptsEach } from "../shared/types";
 import { GameRoom, groupPlayers, type Connection, type Room } from "../server/game";
 import { prompts, sprintPrompts } from "../shared/prompts";
 import { titledPlan } from "../shared/i18n";
@@ -50,12 +50,25 @@ const sv = `## Åtgärder
 assert.deepEqual(parsePreviousItems(sv), ["Parprogrammera mer", "Kortare möten"]);
 
 // Every pack has enough prompts in both languages, and the lists line up.
-for (const lang of ["en", "sv"] as const) {
+for (const lang of ["en", "sv", "fi"] as const) {
   for (const pack of PACKS) assert.ok(sprintPrompts(lang, pack).length >= 10, `${lang}/${pack} too small`);
   const p = prompts(lang);
   assert.ok(p.warmup.length >= 20 && p.emoji.length >= 12 && p.safetyQuips.length >= 10);
 }
 for (const pack of PACKS) assert.equal(sprintPrompts("en", pack).length, sprintPrompts("sv", pack).length);
+for (const pack of PACKS) assert.equal(sprintPrompts("fi", pack).length, sprintPrompts("sv", pack).length, `fi/${pack}`);
+// Finnish: names stay in the basic form (an inflected "{name}n" would break), round titles, export read-back, browser language.
+for (const p of [...sprintPrompts("fi", "farewell"), ...prompts("fi").farewellEmoji, ...prompts("fi").farewellDiscussion])
+  assert.ok(!/\{name\}[a-zäö]/i.test(p), `inflected name in: ${p}`);
+assert.equal(titledPlan(["retro", "retro"], "fi")[1].title, "Sprintti · osa 2");
+assert.deepEqual(
+  parsePreviousItems("## Toimenpiteet\n\n- [ ] Lyhyemmät palaverit (3 ääntä) — omistaja: Aino (idea: Eero)\n- [ ] Testit kuntoon (1 ääni)\n\n## Sprintin sää"),
+  ["Lyhyemmät palaverit", "Testit kuntoon"],
+);
+assert.equal(pickLang("fi-FI,fi;q=0.9,en;q=0.8"), "fi");
+assert.equal(pickLang("sv"), "sv");
+assert.equal(pickLang("de-DE"), "en");
+assert.equal(pickLang(undefined), "en");
 assert.equal(titledPlan(["retro", "retro"], "sv")[1].title, "Sprinten · del 2");
 // Speech cache (fake backend): queue, readiness, duration, and only our own files are served.
 const speech = new AzureSpeech({
@@ -449,7 +462,7 @@ for (const n of [3, 4, 7, 8, 9, 10, 11, 16]) {
   assert.ok(sp.length > 0 && sp.every((p) => !p.includes("{name}")), "every {name} filled in");
   assert.ok(sp.some((p) => p.includes("Tomas")), "Sprint prompts are about Tomas");
   g.dispose();
-  for (const lang of ["en", "sv"] as const)
+  for (const lang of ["en", "sv", "fi"] as const)
     for (const p of [...prompts(lang).packs.farewell, ...prompts(lang).farewellEmoji])
       assert.ok(p.includes("{name}"), `${lang} farewell prompt without {name}: ${p}`);
 }

@@ -2,6 +2,7 @@
 // but should surface real things about the sprint. Swedish lives in prompts-sv.ts.
 import type { Lang, PackId } from "./types";
 import { SV } from "./prompts-sv";
+import { FI } from "./prompts-fi";
 
 export interface PromptSet {
   warmup: string[];
@@ -267,14 +268,14 @@ const EN: PromptSet = {
   },
 };
 
-const SETS: Record<Lang, PromptSet> = { en: EN, sv: SV };
+const SETS: Record<Lang, PromptSet> = { en: EN, sv: SV, fi: FI };
 
 export function prompts(lang: Lang | undefined): PromptSet {
   return SETS[lang ?? "en"] ?? EN;
 }
 
 /** The Farewell pack's stand-in when no name is given. */
-export const FAREWELL_SOMEONE: Record<Lang, string> = { en: "our colleague", sv: "vår kollega" };
+export const FAREWELL_SOMEONE: Record<Lang, string> = { en: "our colleague", sv: "vår kollega", fi: "kollegamme" };
 
 /** Who a Farewell game says goodbye to (a stand-in without a name), or null for a normal retro. */
 export function farewellName(s: { pack: PackId; honoree?: string; lang: Lang }): string | null {

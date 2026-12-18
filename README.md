@@ -17,7 +17,7 @@ A Quiplash-style party game for Scrum retrospectives. The meeting-room screen ho
 
 Everything up to the Last Lash results moves on by itself, so the game keeps going even if the facilitator gets pulled into the discussion. Writing and voting have no time limit by default: they end as soon as everyone is done (or when the facilitator presses Next). Results and discussions run on timers. The Last Lash results and the summary wait for the facilitator.
 
-The whole game (screens, phones, prompts and the Markdown export) is available in **English and Swedish**; switch in the lobby.
+The whole game (screens, phones, prompts and the Markdown export) is available in **English, Swedish and Finnish**; switch in the lobby.
 
 Voters who like none of the answers can tap **🤷 Neither**: it counts as voted, and nobody gets the point. A vote can be changed until time runs out.
 
@@ -35,7 +35,7 @@ Someone dropping in mid-retro (a PO, a manager) can tap **Join as audience** on 
 - Win streaks ("Hat trick!"), comebacks from last place and lead changes get called out.
 - The Last Lash results reveal from the bottom up with a drumroll.
 - A small QR code in the header lets latecomers join mid-game.
-- **Spoken prompts:** the voice welcomes everyone, announces each round ("Round 3. The Sprint!"), reads the prompts and then the answers as the cards fly in (not in the emoji round), reads each kudos note as its card lands, reacts to results ("Ooh, that was close!"), wraps up, and names the winner on the podium. With Azure AI Speech set up (see [infra/README.md](infra/README.md)), the big screen reads round titles and prompts aloud in English or Swedish, and the intros stretch to fit. Toggle it in the lobby; the 🎵 panel has a voice volume. Without Speech the game simply runs silent.
+- **Spoken prompts:** the voice welcomes everyone, announces each round ("Round 3. The Sprint!"), reads the prompts and then the answers as the cards fly in (not in the emoji round), reads each kudos note as its card lands, reacts to results ("Ooh, that was close!"), wraps up, and names the winner on the podium. With Azure AI Speech set up (see [infra/README.md](infra/README.md)), the big screen reads round titles and prompts aloud in English, Swedish or Finnish, and the intros stretch to fit. Toggle it in the lobby; the 🎵 panel has a voice volume. Without Speech the game simply runs silent.
 - Sound effects and lofi background music are generated in the browser. Five tracks follow the game: an easy groove in the lobby, a sparse one while people write, more push during matchups, a quiet pad during discussions and something brighter for the finale (the 🎵 panel shows what's playing). 🔊 mutes everything; 🎵 opens music on/off and separate volume sliders for music and sound effects (remembered in the browser). Browsers only allow sound after the first click or key press on the page.
 - Players can tap emoji reactions on their phone while they wait. The reactions float up from the sender's avatar on the big screen (from the bottom edge in Anonymous mode).
 - A 🆘 *Help me* button on the phone fills in a ready-made silly answer when someone is stuck. If a player runs out of time, the game answers for them the same way, so no matchup is a walkover. An auto-answer is marked on the card after the vote and earns half points.
@@ -102,8 +102,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the decisions behind it.
 server/game.ts      Authoritative game state machine (one GameRoom per game); transport-agnostic
 server/main.ts      Node runtime: static files, WebSockets (/parties/main/<room>), file-backed state
 shared/types.ts     Wire protocol + settings shared by server and client
-shared/prompts.ts   Prompt library (English) + packs; prompts-sv.ts is Swedish
-shared/i18n.ts      Screen texts in English and Swedish
+shared/prompts.ts   Prompt library (English) + packs; prompts-sv.ts is Swedish, prompts-fi.ts Finnish
+shared/i18n.ts      Screen texts in English, Swedish and Finnish
 src/Host.tsx        Big-screen view
 src/Play.tsx        Phone controller
 src/net.ts          PartySocket (reconnecting WebSocket) hook, countdown, room codes

@@ -39,6 +39,7 @@ export interface UsageSummary {
   /** Games that had at least one extra screen. */
   withScreens: number;
   swedish: number;
+  finnish: number;
   speech: number;
   anonymous: number;
   lastPlayed: string | null;
@@ -94,6 +95,7 @@ export function summarize(lines: UsageLine[], opts: { includeTests?: boolean; no
     abandoned: real.filter((e) => e.event === "start" && e.game && !finished.has(e.game) && !stillRunning(e)).length,
     withScreens: games.filter((g) => (g.screens ?? 0) > 0).length,
     swedish: share((g) => g.lang === "sv"),
+    finnish: share((g) => g.lang === "fi"),
     speech: share((g) => !!g.speech),
     anonymous: share((g) => !!g.anonymous),
     lastPlayed: games.length ? games[games.length - 1].at : null,

@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect } from "react";
 import { strings, type Strings } from "../shared/i18n";
 import { prompts, type PromptSet } from "../shared/prompts";
-import { DEFAULT_SETTINGS, type Lang, type Phase, type ThemeId } from "../shared/types";
+import { DEFAULT_SETTINGS, pickLang, type Lang, type Phase, type ThemeId } from "../shared/types";
 
 export const LangContext = createContext<Lang>("en");
 export const useT = (): Strings => strings(useContext(LangContext));
@@ -10,7 +10,7 @@ export const usePrompts = (): PromptSet => prompts(useContext(LangContext));
 
 /** Phone language before the room tells us: Swedish if the phone is Swedish. */
 export function deviceLang(): Lang {
-  return typeof navigator !== "undefined" && /^sv\b/i.test(navigator.language) ? "sv" : "en";
+  return typeof navigator !== "undefined" ? pickLang(navigator.language) : "en";
 }
 
 /** What "next" does right now, for the big-screen button and the VIP remote. */

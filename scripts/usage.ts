@@ -18,6 +18,7 @@ console.log(`Action items    ${s.actionItems} in total, ${pct(s.ownedShare)} wit
 console.log(`Kudos           ${s.kudos} in total`);
 console.log(`Extra screens   ${s.withScreens} game(s)`);
 console.log(`Swedish         ${pct(s.swedish)}`);
+console.log(`Finnish         ${pct(s.finnish)}`);
 console.log(`Speech on       ${pct(s.speech)}`);
 console.log(`Anonymous mode  ${pct(s.anonymous)}`);
 console.log(`Last played     ${s.lastPlayed?.slice(0, 10) ?? "-"}`);

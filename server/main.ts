@@ -17,6 +17,7 @@ import { parseUsage, summarize, type UsageSummary } from "./usage";
 import { AzureSpeech } from "./tts";
 import { DEFAULT_LIMITS, Meter, summarizeMeter, type MeterSummary } from "./meter";
 import { strings } from "../shared/i18n";
+import { pickLang } from "../shared/types";
 
 const PORT = Number(process.env.PORT ?? 1999);
 const DATA_DIR = process.env.DATA_DIR ?? path.resolve("data");
@@ -56,9 +57,11 @@ const speech = new AzureSpeech({
   voices: {
     en: process.env.SPEECH_VOICE_EN ?? "en-US-JennyNeural",
     sv: process.env.SPEECH_VOICE_SV ?? "sv-SE-SofieNeural",
+    // Selma (female); alternatives Noora (female) and Harri (male).
+    fi: process.env.SPEECH_VOICE_FI ?? "fi-FI-SelmaNeural",
   },
   // Jenny has a cheerful style; Sofie has none, so Swedish stays plain unless set.
-  styles: { en: process.env.SPEECH_STYLE_EN ?? "cheerful", sv: process.env.SPEECH_STYLE_SV ?? "" },
+  styles: { en: process.env.SPEECH_STYLE_EN ?? "cheerful", sv: process.env.SPEECH_STYLE_SV ?? "", fi: process.env.SPEECH_STYLE_FI ?? "" },
   fake: process.env.TTS_FAKE === "1",
   log: (...args) => log(...args),
 });
@@ -402,7 +405,7 @@ http.on("upgrade", (req, socket, head) => {
   const id = match[1];
   const ip = clientIp(req);
   // Refusals come before there is a room (and its language), so they follow the browser's.
-  const lang = /^sv\b/i.test(req.headers["accept-language"] ?? "") ? "sv" : "en";
+  const lang = pickLang(req.headers["accept-language"]);
   wss.handleUpgrade(req, socket, head, (ws) => {
     const conn = new WsConnection(deviceId, ws);
     // A socket joins a room only with its first message, and only a big screen's hello may

@@ -9,8 +9,16 @@ export type RoundKind =
   | "kudos"
   | "lastlash";
 
-export type Lang = "en" | "sv";
-export const LANGS: Lang[] = ["en", "sv"];
+export type Lang = "en" | "sv" | "fi";
+export const LANGS: Lang[] = ["en", "sv", "fi"];
+/** Language names as their speakers write them (the lobby's language switch). */
+export const LANG_NAMES: Record<Lang, string> = { en: "English", sv: "Svenska", fi: "Suomi" };
+
+/** The best of our languages for a browser language list ("sv-SE", "fi", …); English otherwise. */
+export function pickLang(tags: string | undefined): Lang {
+  const first = (tags ?? "").split(",")[0].trim().toLowerCase();
+  return LANGS.find((l) => first === l || first.startsWith(l + "-")) ?? "en";
+}
 
 /** Sprint prompt packs, after common retro formats. */
 export type PackId = "mix" | "ssc" | "4ls" | "sailboat" | "msg" | "farewell";
@@ -92,6 +100,7 @@ export const TRIO_MIN_PLAYERS = 8;
 export const DEFAULT_LASH_PROMPT: Record<Lang, string> = {
   en: "One concrete thing we should change next sprint",
   sv: "En konkret sak vi borde ändra nästa sprint",
+  fi: "Yksi konkreettinen asia, jonka muutamme ensi sprintissä",
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -554,10 +563,10 @@ export function emojiOnly(s: string): string {
   return (parts ?? []).join("").replace(/ {2,}/g, " ").trim();
 }
 
-/** Parse pasted text (e.g. last retro's Markdown export, English or Swedish) into action items. */
+/** Parse pasted text (e.g. last retro's Markdown export, in any of our languages) into action items. */
 export function parsePreviousItems(text: string): string[] {
   let lines = text.split(/\r?\n/);
-  const start = lines.findIndex((l) => /^#+\s*(action items|åtgärder)/i.test(l.trim()));
+  const start = lines.findIndex((l) => /^#+\s*(action items|åtgärder|toimenpiteet)/i.test(l.trim()));
   if (start >= 0) {
     const rest = lines.slice(start + 1);
     const end = rest.findIndex((l) => /^#+\s/.test(l.trim()));
@@ -571,9 +580,9 @@ export function parsePreviousItems(text: string): string[] {
         .replace(/^(?:[-*+]|\d+[.)])\s+/, "")
         .replace(/^\[[ xX]\]\s+/, "")
         .replace(/\s*\((?:idea|idé): [^)]*\)\s*$/i, "") // our export: "(idea: Name)"
-        .replace(/\s+—\s+(?:owners?|ägare):.*$/i, "") // our export: "— owner: Name"
-        .replace(/(\(\d+ (?:votes?|röster|röst)\))\s+—\s+[^—]*$/i, "$1") // v0.1 export: "(3 votes) — Name"
-        .replace(/\s*\(\d+ (?:votes?|röster|röst)\)\s*$/i, "")
+        .replace(/\s+—\s+(?:owners?|ägare|omistaja):.*$/i, "") // our export: "— owner: Name"
+        .replace(/(\(\d+ (?:votes?|röster|röst|ääntä|ääni)\))\s+—\s+[^—]*$/i, "$1") // v0.1 export: "(3 votes) — Name"
+        .replace(/\s*\(\d+ (?:votes?|röster|röst|ääntä|ääni)\)\s*$/i, "")
         .trim(),
     )
     .filter(Boolean)

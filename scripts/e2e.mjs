@@ -173,6 +173,8 @@ async function check(v) {
     if (!kinds.includes(k)) fail(`missing round ${k}`);
   if (LANG === "sv" && !v.summary.some((r) => r.title.startsWith("Sprinten · del"))) fail("Swedish round titles missing");
   if (LANG === "sv" && !lashTitle.includes("Åtgärder")) fail(`Swedish Last Lash title missing: ${lashTitle}`);
+  if (LANG === "fi" && !v.summary.some((r) => r.title.startsWith("Sprintti · osa"))) fail("Finnish round titles missing");
+  if (LANG === "fi" && !lashTitle.includes("Toimenpiteet")) fail(`Finnish Last Lash title missing: ${lashTitle}`);
   const mood = v.summary.find((r) => r.kind === "checkin").moodCounts;
   if (mood.reduce((a, b) => a + b, 0) !== PLAYERS) fail(`expected ${PLAYERS} moods (audience excluded), got ${mood}`);
   const fu = v.summary.find((r) => r.kind === "followup").followupItems;

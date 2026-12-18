@@ -260,6 +260,20 @@ Play one full game with Warm-up → The Sprint → Last Lash.
 | 19.4 | Swedish | "Hej då, Tomas!", prompts read naturally (no "Tomass") |
 | 19.5 | Switch back to Classic mix | The usual rounds come back (if you hadn't changed them) |
 
+## 20. Sleeping phones, absent members, TV fit, Finnish (v0.9.0)
+
+| # | Step | Expected |
+|---|------|----------|
+| 20.1 | Start a game, then lock one player's phone before a round intro ends and keep it locked | The intro stays up with "📱 Wake up your phone to join the round" and that player's plate. Nothing moves on by itself, however long it waits |
+| 20.2 | Unlock the phone | "Everyone's here! Starting…", then the round starts and that phone gets prompts |
+| 20.3 | Lock it again before the next intro; press Next (or the VIP's button) | First press: the wait shows (button says "Start without them"). Second press: the round starts without them |
+| 20.4 | Unlock it while the others are still writing (head-to-head round) | The phone gets prompts at once (it becomes a third answer in two matchups) instead of "Sit this one out"; the round waits for its answers |
+| 20.5 | Lobby: type two absent names in "Not here today" | Kudos form on the phones lists them with a dashed plate and "away"; their kudos show on the big screen with 👤 and are read aloud |
+| 20.6 | Last Lash results: tap an absent name under an action item | They're listed as owner on the big screen, in the summary and in the Markdown export |
+| 20.7 | Big screen on a 720p and a 1080p TV, browser not in full screen | No page scrolling in any phase (lobby, intro, matchups with three cards, Sprint talk box, standings with 10+ players, Last Lash, podium). Text may get a little smaller on busy screens |
+| 20.8 | Lobby advanced settings, with speech on | Voice effect offers Studio plate and None only. An older game set to Old radio sounds like Studio |
+| 20.9 | Switch the lobby to Suomi; play a full game | Screens, phones, prompts and packs in Finnish; the Finnish voice (Selma) reads them; the export reads back in a "Tehtiinkö se?" round. Ask a Finnish speaker to read through the prompts and texts |
+
 ## Known gaps to check while testing
 
 - A phone that rejoins from a *different browser* with the same name can only take over once the old connection is gone (up to ~20 s after the phone slept). Until then it gets "Name 2"; remove the stale one in the lobby.

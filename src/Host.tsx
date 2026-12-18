@@ -35,6 +35,7 @@ import { strings } from "../shared/i18n";
 import {
   FOLLOWUP_OPTIONS,
   LANGS,
+  LANG_NAMES,
   MIN_PLAYERS,
   NO_TALK,
   ONE_PROMPT_MIN_PLAYERS,
@@ -906,7 +907,7 @@ function SettingsPanel({
           <div className="seg" role="group" aria-label={t.settings.language}>
             {LANGS.map((l) => (
               <button key={l} className={settings.lang === l ? "on" : ""} onClick={() => update({ lang: l })}>
-                {l === "en" ? "English" : "Svenska"}
+                {LANG_NAMES[l]}
               </button>
             ))}
           </div>
