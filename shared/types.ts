@@ -65,9 +65,9 @@ export interface Settings {
   voiceFx: VoiceFxId;
 }
 
-/** "studio": a plate reverb for bigger meeting rooms. "radio": a warm, narrow old-radio sound. "off": the clip as is. */
-export type VoiceFxId = "studio" | "radio" | "off";
-export const VOICE_FX: VoiceFxId[] = ["studio", "radio", "off"];
+/** "studio": a plate reverb for bigger meeting rooms. "off": the clip as is. (The "radio" preset is gone since v0.9: saved games fall back to studio.) */
+export type VoiceFxId = "studio" | "off";
+export const VOICE_FX: VoiceFxId[] = ["studio", "off"];
 
 /** "studio": calmer colours for meeting rooms. "party": the original neon look. */
 export type ThemeId = "studio" | "party";

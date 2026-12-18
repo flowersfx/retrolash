@@ -399,7 +399,7 @@ for (const n of [3, 4, 7, 8, 9, 10, 11, 16]) {
       assert.ok(p.includes("{name}"), `${lang} farewell prompt without {name}: ${p}`);
 }
 
-// Voice effect: studio by default, radio or off on request, anything else falls back.
+// Voice effect: studio by default, off on request, anything else (the old "radio" too) falls back.
 {
   const cs: FakeConn[] = [];
   const g = new GameRoom({ id: "fx", storage: { get: async () => undefined, put: async () => {} }, getConnections: () => cs });
@@ -408,8 +408,10 @@ for (const n of [3, 4, 7, 8, 9, 10, 11, 16]) {
   cs.push(h);
   g.onMessage(JSON.stringify({ t: "helloHost" }), h);
   assert.equal(g.state.settings.voiceFx, "studio", "studio plate by default");
+  g.onMessage(JSON.stringify({ t: "settings", settings: { voiceFx: "off" } }), h);
+  assert.equal(g.state.settings.voiceFx, "off");
   g.onMessage(JSON.stringify({ t: "settings", settings: { voiceFx: "radio" } }), h);
-  assert.equal(g.state.settings.voiceFx, "radio");
+  assert.equal(g.state.settings.voiceFx, "studio", "the old radio effect is gone");
   g.onMessage(JSON.stringify({ t: "settings", settings: { voiceFx: "chipmunk" } }), h);
   assert.equal(g.state.settings.voiceFx, "studio", "unknown effects fall back to studio");
   g.dispose();

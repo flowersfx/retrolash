@@ -135,7 +135,7 @@ const en = {
     honoree: "Who are we saying goodbye to?",
     honoreePlaceholder: "Name",
     voiceFx: "Voice effect",
-    voiceFxs: { studio: "Studio plate (bigger rooms)", radio: "Old radio (cosy, retro)", off: "None" } as Record<VoiceFxId, string>,
+    voiceFxs: { studio: "Studio plate (bigger rooms)", off: "None" } as Record<VoiceFxId, string>,
   },
   stage: {
     round: (n: number) => `Round ${n}`,
@@ -460,7 +460,7 @@ const sv: Strings = {
     honoree: "Vem säger vi hej då till?",
     honoreePlaceholder: "Namn",
     voiceFx: "Rösteffekt",
-    voiceFxs: { studio: "Studioplatta (större rum)", radio: "Gammal radio (mysig, retro)", off: "Ingen" },
+    voiceFxs: { studio: "Studioplatta (större rum)", off: "Ingen" },
   },
   stage: {
     round: (n) => `Runda ${n}`,

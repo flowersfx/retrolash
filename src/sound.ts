@@ -556,7 +556,6 @@ export async function sayClips(clips: { url: string; at?: number }[]) {
 type VoiceFx = { mix: number; decay: number; predelay: number; damp: number; drive: number; lowcut: number; highcut: number; comp: boolean; level: number };
 const VOICE_FX_PRESETS: Record<VoiceFxId, VoiceFx> = {
   studio: { mix: 0.2, decay: 1.4, predelay: 20, damp: 7000, drive: 0.05, lowcut: 80, highcut: 14000, comp: true, level: 1 },
-  radio: { mix: 0.05, decay: 0.5, predelay: 0, damp: 4000, drive: 0.55, lowcut: 350, highcut: 3400, comp: true, level: 1 },
   off: { mix: 0, decay: 0.2, predelay: 0, damp: 8000, drive: 0, lowcut: 10, highcut: 20000, comp: false, level: 1 },
 };
 let voiceFxId: VoiceFxId = "studio";
