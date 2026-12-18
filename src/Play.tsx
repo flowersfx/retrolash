@@ -732,12 +732,14 @@ function Kudos({ view, send }: { view: PlayerView; send: Send }) {
           <button
             key={p.id}
             type="button"
-            className={`plate pick ${to === p.id ? "chosen" : ""}`}
+            className={`plate pick ${to === p.id ? "chosen" : ""} ${p.away ? "away" : ""}`}
             style={{ "--plate": p.color } as CSSProperties}
             onClick={() => setTo(p.id)}
+            title={p.away ? t.phone.awayTag : undefined}
           >
             <span className="plate-av">{p.avatar}</span>
             <span className="plate-name">{p.name}</span>
+            {p.away && <small className="away-tag">{t.phone.awayTag}</small>}
           </button>
         ))}
       </div>
@@ -908,18 +910,35 @@ function Claim({ view, send }: { view: PlayerView; send: Send }) {
       <p className="muted">{t.phone.claimHint}</p>
       <div className="lash-options">
         {items.map((a) => (
-          <button
-            key={a.id}
-            className={`lash-opt claim-opt ${a.mine ? "chosen" : ""}`}
-            onClick={() => send({ t: "claim", answerId: a.id, on: !a.mine })}
-          >
-            <span className="claim-votes">{a.votes}</span>
-            <span className="claim-text">
-              {a.text}
-              {a.owners.length > 0 && <small>🙋 {a.owners.join(", ")}</small>}
-            </span>
-            <span className="mine">{a.mine ? t.phone.claimMine : t.phone.claimTake}</span>
-          </button>
+          <div key={a.id} className="claim-item">
+            <button
+              className={`lash-opt claim-opt ${a.mine ? "chosen" : ""}`}
+              onClick={() => send({ t: "claim", answerId: a.id, on: !a.mine })}
+            >
+              <span className="claim-votes">{a.votes}</span>
+              <span className="claim-text">
+                {a.text}
+                {a.owners.length > 0 && <small>🙋 {a.owners.join(", ")}</small>}
+              </span>
+              <span className="mine">{a.mine ? t.phone.claimMine : t.phone.claimTake}</span>
+            </button>
+            {a.away && a.away.length > 0 && (
+              <div className="claim-away" aria-label={t.phone.claimAway}>
+                <small className="muted">{t.phone.claimAway}</small>
+                {a.away.map((x) => (
+                  <button
+                    key={x.id}
+                    className={`away-chip ${x.on ? "on" : ""}`}
+                    aria-pressed={x.on}
+                    onClick={() => send({ t: "claim", answerId: a.id, on: !x.on, for: x.id })}
+                  >
+                    {x.on ? "✓ " : "+ "}
+                    {x.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         ))}
       </div>
       <Reactions send={send} />

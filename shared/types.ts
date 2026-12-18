@@ -63,7 +63,18 @@ export interface Settings {
   theme: ThemeId;
   /** Effect on the big screen's voice (src/sound.ts). */
   voiceFx: VoiceFxId;
+  /** Team members who aren't at the retro: they can still get kudos and own action items. */
+  absentees: string[];
 }
+
+/** Absent team members (Settings.absentees) stand in for players as "away:Name". */
+export const AWAY_PREFIX = "away:";
+export const awayId = (name: string) => AWAY_PREFIX + name;
+export const isAway = (id: string) => id.startsWith(AWAY_PREFIX);
+/** Plate colour and avatar for someone who isn't here. */
+export const AWAY_COLOR = "#d6d0e2";
+export const AWAY_AVATAR = "👤";
+export const MAX_ABSENTEES = 12;
 
 /** "studio": a plate reverb for bigger meeting rooms. "off": the clip as is. (The "radio" preset is gone since v0.9: saved games fall back to studio.) */
 export type VoiceFxId = "studio" | "off";
@@ -103,6 +114,7 @@ export const DEFAULT_SETTINGS: Settings = {
   promptsEach: 0,
   theme: "studio",
   voiceFx: "studio",
+  absentees: [],
 };
 
 /** From this many players, everyone gets one prompt per round instead of two (when promptsEach is auto). */
@@ -427,7 +439,8 @@ export interface PlayerView {
   followup?: { items: string[]; mine: (number | null)[] };
   /** Answering phase (kudos): who I can thank, and what I sent. */
   kudosForm?: {
-    teammates: { id: string; name: string; avatar: string; color: string }[];
+    /** Players, then absent team members (`away`). */
+    teammates: { id: string; name: string; avatar: string; color: string; away?: boolean }[];
     mine: { to: string; text: string } | null;
   };
   /** matchupIntro: the prompt coming up. */
@@ -456,7 +469,15 @@ export interface PlayerView {
     submitted: boolean;
   };
   /** Last Lash results: top items people can volunteer to own. */
-  claimable?: { id: string; text: string; votes: number; owners: string[]; mine: boolean }[];
+  claimable?: {
+    id: string;
+    text: string;
+    votes: number;
+    owners: string[];
+    mine: boolean;
+    /** Absent team members anyone can put down as owners (on: already an owner). */
+    away?: { id: string; name: string; on: boolean }[];
+  }[];
   /** Only for VIP phones: what the remote control can do right now. */
   vipControls?: {
     canStart: boolean;
@@ -508,7 +529,8 @@ export type ClientMessage =
   | { t: "mood"; value: number }
   | { t: "followup"; answers: (number | null)[] }
   | { t: "kudos"; to: string; text: string }
-  | { t: "claim"; answerId: string; on: boolean }
+  /** `for`: put an absent team member (an "away:" id) down as owner instead of yourself. */
+  | { t: "claim"; answerId: string; on: boolean; for?: string }
   | { t: "react"; emoji: string };
 
 export const MIN_PLAYERS = 3;

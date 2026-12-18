@@ -472,6 +472,54 @@ for (const n of [3, 4, 7, 8, 9, 10, 11, 16]) {
   g.dispose();
 }
 
+// Absent team members: they can get kudos and own action items, nobody else sneaks in that way.
+{
+  const cs: FakeConn[] = [];
+  const g = new GameRoom({ id: "away", storage: { get: async () => undefined, put: async () => {} }, getConnections: () => cs });
+  await g.onStart();
+  const join = (id: string) => {
+    const c = new FakeConn(id);
+    cs.push(c);
+    g.onMessage(JSON.stringify(id === "h" ? { t: "helloHost" } : { t: "helloPlayer", name: id }), c);
+    return c;
+  };
+  const tell = (c: FakeConn, m: object) => g.onMessage(JSON.stringify(m), c);
+  const h = join("h");
+  const ps = ["a", "b", "c"].map(join);
+  tell(h, { t: "settings", settings: { rounds: ["kudos", "lastlash"], absentees: ["Eve", "eve", "Bo:b", " ", "Dan,"] } });
+  assert.deepEqual(g.state.settings.absentees, ["Eve", "Bob", "Dan"], "names are cleaned and kept once");
+  tell(h, { t: "start" });
+  g.advance(); // answering: kudos
+  const form = g.playerView(g.pidOf(ps[0])!).kudosForm!;
+  assert.ok(form.teammates.some((x) => x.id === "away:Eve" && x.away), "absent members are on the kudos list");
+  tell(ps[0], { t: "kudos", to: "away:Mallory", text: "not on the list" });
+  assert.equal(Object.keys(g.state.rounds[0].kudos ?? {}).length, 0, "only names from the list count");
+  tell(ps[0], { t: "kudos", to: "away:Eve", text: "thanks for the docs" });
+  tell(ps[1], { t: "kudos", to: "team", text: "great sprint" });
+  tell(ps[2], { t: "kudos", to: "away:Eve", text: "missed you" });
+  assert.equal(g.state.phase, "pollResult");
+  const eve = g.hostView().kudos!.filter((k) => k.to === "Eve");
+  assert.equal(eve.length, 2);
+  assert.equal(eve[0].avatar, "👤");
+  g.advance(); // last lash intro
+  g.advance(); // answering
+  ps.forEach((c, i) => tell(c, { t: "lashAnswers", texts: [`idea ${i}`] }));
+  assert.equal(g.state.phase, "lashVoting");
+  const lash = g.state.rounds[1];
+  ps.forEach((c) => tell(c, { t: "lashVote", answerIds: lash.lashAnswers.filter((x) => x.playerId !== g.pidOf(c)).map((x) => x.id) }));
+  assert.equal(g.state.phase, "lashResult");
+  const item = g.playerView(g.pidOf(ps[0])!).claimable![0];
+  assert.deepEqual(item.away?.map((x) => x.name), ["Eve", "Bob", "Dan"]);
+  tell(ps[0], { t: "claim", answerId: item.id, on: true, for: "away:Eve" });
+  tell(ps[0], { t: "claim", answerId: item.id, on: true, for: "away:Mallory" });
+  tell(ps[0], { t: "claim", answerId: item.id, on: true, for: g.pidOf(ps[1]) });
+  tell(ps[2], { t: "claim", answerId: item.id, on: true });
+  const owners = g.hostView().lashAnswers!.find((x) => x.id === item.id)!.owners!.map((o) => o.name);
+  assert.deepEqual(owners.sort(), ["Eve", "c"], "an absent member and a volunteer own it; no one else");
+  assert.equal(g.playerView(g.pidOf(ps[1])!).claimable![0].away?.find((x) => x.name === "Eve")?.on, true);
+  g.dispose();
+}
+
 // Games saved before v0.8.2 used device ids as player ids: those phones still get back in.
 {
   const cs: FakeConn[] = [];

@@ -777,8 +777,14 @@ function SettingsPanel({
   useEffect(() => setLash(settings.lashPrompt), [settings.lashPrompt]);
   const [honoree, setHonoree] = useState(settings.honoree);
   useEffect(() => setHonoree(settings.honoree), [settings.honoree]);
+  const [away, setAway] = useState(settings.absentees.join(", "));
+  useEffect(() => setAway(settings.absentees.join(", ")), [settings.absentees]);
 
   const update = (s: Partial<Settings>) => send({ t: "settings", settings: s });
+  const saveAway = () => {
+    const absentees = away.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+    if (absentees.join() !== settings.absentees.join()) update({ absentees });
+  };
   const toggleRound = (k: RoundKind) => {
     const has = settings.rounds.includes(k);
     update({ rounds: TOGGLEABLE_ROUNDS.filter((r) => (r === k ? !has : settings.rounds.includes(r))) });
@@ -827,6 +833,24 @@ function SettingsPanel({
                 </div>
               </>
             )}
+          </>
+        )}
+
+        {(settings.rounds.includes("kudos") || settings.rounds.includes("lastlash")) && (
+          <>
+            <span className="set-label">{t.settings.absentees}</span>
+            <div>
+              <input
+                className="pill-select wide-input"
+                value={away}
+                maxLength={300}
+                placeholder={t.settings.absenteesPlaceholder}
+                title={t.settings.absenteesHint}
+                onChange={(e) => setAway(e.target.value)}
+                onBlur={saveAway}
+                onKeyDown={(e) => e.key === "Enter" && saveAway()}
+              />
+            </div>
           </>
         )}
 

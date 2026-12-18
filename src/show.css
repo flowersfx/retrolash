@@ -337,3 +337,12 @@
 .wake-banner.all-here { border-color: var(--c); font-size: 1.5em; font-weight: 700; animation: none; }
 @keyframes wakePulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--a) 25%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .wake-banner { animation: none; } }
+
+/* Absent team members (Settings.absentees): kudos recipients and action-item owners. */
+.pill-select.wide-input { width: min(28em, 100%); }
+.plate.pick.away { border: 2px dashed rgba(0, 0, 0, 0.35); }
+.plate .away-tag { font-size: 0.7em; opacity: 0.7; margin-left: 0.3em; color: #1a1033; }
+.claim-item { display: flex; flex-direction: column; gap: 0.35rem; }
+.claim-away { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding: 0 0.4rem; }
+.away-chip { font: inherit; font-size: 0.85rem; padding: 0.25em 0.7em; border-radius: 999px; border: 2px dashed var(--muted); background: transparent; color: var(--ink); cursor: pointer; }
+.away-chip.on { border-style: solid; border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); }

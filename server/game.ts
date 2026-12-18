@@ -16,6 +16,12 @@ import {
   MAX_LASH_LENGTH,
   MAX_PLAYERS,
   MAX_PREVIOUS_ITEMS,
+  MAX_ABSENTEES,
+  AWAY_AVATAR,
+  AWAY_COLOR,
+  awayId,
+  AWAY_PREFIX,
+  isAway,
   MIN_PLAYERS,
   MOODS,
   NO_TALK,
@@ -800,7 +806,7 @@ export class GameRoom {
         const to =
           msg.to === KUDOS_TEAM
             ? KUDOS_TEAM
-            : typeof msg.to === "string" && msg.to !== playerId && this.player(msg.to)
+            : typeof msg.to === "string" && msg.to !== playerId && (this.player(msg.to) || this.isAbsentee(msg.to))
               ? msg.to
               : null;
         const text = clean(msg.text, MAX_KUDOS_LENGTH);
@@ -843,9 +849,12 @@ export class GameRoom {
         if (s.phase !== "lashResult" || round?.kind !== "lastlash") return;
         const a = claimableAnswers(round).find((x) => x.id === msg.answerId);
         if (!a) return;
+        // Yourself, or an absent team member.
+        const who = msg.for === undefined ? playerId : typeof msg.for === "string" && this.isAbsentee(msg.for) ? msg.for : null;
+        if (!who) return;
         const owners = new Set(a.owners ?? []);
-        if (msg.on) owners.add(playerId);
-        else owners.delete(playerId);
+        if (msg.on) owners.add(who);
+        else owners.delete(who);
         a.owners = [...owners];
         break;
       }
@@ -1605,11 +1614,22 @@ export class GameRoom {
     return [];
   }
 
+  /** An "away:Name" id for someone on today's list of absent team members. */
+  isAbsentee(id: string) {
+    return isAway(id) && this.state.settings.absentees.some((n) => awayId(n) === id);
+  }
+
+  absentees() {
+    return this.state.settings.absentees.map((name) => ({ id: awayId(name), name }));
+  }
+
   name(id: string) {
+    if (isAway(id)) return id.slice(AWAY_PREFIX.length);
     return this.player(id)?.name ?? "?";
   }
 
   plate(id: string): VoterView {
+    if (isAway(id)) return { name: this.name(id), avatar: AWAY_AVATAR, color: AWAY_COLOR };
     const p = this.player(id);
     return {
       name: p?.name ?? "?",
@@ -1849,9 +1869,12 @@ export class GameRoom {
         };
       } else if (round.kind === "kudos") {
         view.kudosForm = {
-          teammates: s.players
-            .filter((p) => p.id !== id)
-            .map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, color: p.color })),
+          teammates: [
+            ...s.players
+              .filter((p) => p.id !== id)
+              .map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, color: p.color })),
+            ...this.absentees().map((a) => ({ ...a, avatar: AWAY_AVATAR, color: AWAY_COLOR, away: true })),
+          ],
           mine: round.kudos?.[id] ?? null,
         };
       } else {
@@ -1907,6 +1930,9 @@ export class GameRoom {
         votes: a.votes,
         owners: (a.owners ?? []).map((o) => this.name(o)),
         mine: (a.owners ?? []).includes(id),
+        ...(s.settings.absentees.length
+          ? { away: this.absentees().map((x) => ({ ...x, on: (a.owners ?? []).includes(x.id) })) }
+          : {}),
       }));
     }
     return view;
@@ -2020,6 +2046,11 @@ function sanitizeSettings(s: Settings): Settings {
     promptsEach: clamp(s.promptsEach, 0, 2, DEFAULT_SETTINGS.promptsEach),
     theme: THEMES.includes(s.theme) ? s.theme : DEFAULT_SETTINGS.theme,
     voiceFx: VOICE_FX.includes(s.voiceFx) ? s.voiceFx : DEFAULT_SETTINGS.voiceFx,
+    // One of each name (case aside), no stray colons or commas.
+    absentees: list(s.absentees, MAX_ABSENTEES * 2, 24)
+      .map((n) => n.replace(/[,:]/g, "").trim())
+      .filter((n, i, all) => n && all.findIndex((x) => x.toLowerCase() === n.toLowerCase()) === i)
+      .slice(0, MAX_ABSENTEES),
   };
 }
 
