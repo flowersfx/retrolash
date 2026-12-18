@@ -399,7 +399,7 @@ function HostControls({
             </button>
           )}
           <button className="btn" onClick={() => send({ t: "next" })}>
-            {nextLabel(t, { ...view, anonymous: view.settings.anonymous })} <kbd>space</kbd>
+            {nextLabel(t, { ...view, anonymous: view.settings.anonymous, waiting: view.waitingFor?.length })} <kbd>space</kbd>
           </button>
         </>
       )}
@@ -1086,6 +1086,7 @@ function Intro({ view }: { view: HostView }) {
       {kind === "retro" && view.settings.pack !== "mix" && (
         <p className="intro-pack">{t.stage.format(t.packs[view.settings.pack])}</p>
       )}
+      {view.waitingFor && <WaitingFor view={view} />}
       <ol className="intro-progress">
         {view.plan.map((r, i) => (
           <li
@@ -1095,6 +1096,27 @@ function Intro({ view }: { view: HostView }) {
           />
         ))}
       </ol>
+    </div>
+  );
+}
+
+/** The round waits for phones that went to sleep: who's missing, and how to go on without them. */
+function WaitingFor({ view }: { view: HostView }) {
+  const t = useT();
+  const missing = view.players.filter((p) => view.waitingFor?.includes(p.id));
+  if (missing.length === 0) return <div className="wake-banner all-here" role="status">{t.stage.allHere}</div>;
+  return (
+    <div className="wake-banner" role="status">
+      <div className="wake-head">
+        <b>{t.stage.wakePhone}</b>
+      </div>
+      <div className="wake-who">
+        <span className="muted">{t.stage.waitingFor}</span>
+        {missing.map((p) => (
+          <Plate key={p.id} p={p} className="wake-plate" />
+        ))}
+      </div>
+      <small className="muted">{t.stage.goWithout}</small>
     </div>
   );
 }

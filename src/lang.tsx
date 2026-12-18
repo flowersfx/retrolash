@@ -23,9 +23,13 @@ export function nextLabel(
     matchupNumber?: number;
     matchupCount?: number;
     anonymous: boolean;
+    /** roundIntro: phones the round is waiting for. */
+    waiting?: number;
   },
 ) {
   switch (v.phase) {
+    case "roundIntro":
+      return v.waiting ? t.next.startWithout : t.next.next;
     case "answering":
     case "voting":
     case "lashVoting":

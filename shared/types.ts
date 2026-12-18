@@ -305,6 +305,8 @@ export interface HostView {
   promptsEach?: number;
   /** roundResult: someone new is in first place. */
   leadChange?: string;
+  /** roundIntro: the round waits for these players' phones (empty: everyone is back, starting now). */
+  waitingFor?: string[];
   /** The server can synthesise speech (shows the lobby toggle). */
   speechAvailable: boolean;
   /** Clips the big screen should play for this screen, in order. */
@@ -460,6 +462,8 @@ export interface PlayerView {
     canStart: boolean;
     timed: boolean;
     paused: boolean;
+    /** roundIntro: how many phones the round is waiting for. */
+    waiting?: number;
     matchupNumber?: number;
     matchupCount?: number;
     roundNumber: number;

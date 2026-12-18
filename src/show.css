@@ -329,3 +329,11 @@
 @media (prefers-reduced-motion: reduce) { .vs.vs-late { animation-duration: 0.01s; } }
 /* ...but leaving the screen never waits for those delays. */
 .stage.exiting .answer-card[style], .stage.exiting .vs[style] { animation-delay: 0s !important; }
+
+/* The round waits for phones that went to sleep (HostView.waitingFor). */
+.wake-banner { margin: 1.4em auto 0; max-width: 46em; padding: 0.9em 1.4em; border-radius: var(--radius); background: var(--panel); border: 2px solid var(--a); display: flex; flex-direction: column; gap: 0.5em; align-items: center; animation: wakePulse 1.6s ease-in-out infinite; }
+.wake-banner .wake-head { font-size: 1.5em; }
+.wake-banner .wake-who { display: flex; flex-wrap: wrap; gap: 0.5em; align-items: center; justify-content: center; font-size: 1.2em; }
+.wake-banner.all-here { border-color: var(--c); font-size: 1.5em; font-weight: 700; animation: none; }
+@keyframes wakePulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--a) 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .wake-banner { animation: none; } }

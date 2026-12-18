@@ -280,6 +280,61 @@ for (const n of [3, 4, 7, 8, 9, 10, 11, 16]) {
   g.dispose();
 }
 
+// A phone that slept through the intro: the round waits for it, the facilitator can go on
+// without it, and it still gets a seat when it wakes up mid-round.
+{
+  const cs: FakeConn[] = [];
+  const g = new GameRoom({ id: "wake", storage: { get: async () => undefined, put: async () => {} }, getConnections: () => cs }, 0.002);
+  await g.onStart();
+  const join = (id: string) => {
+    const c = new FakeConn(id);
+    cs.push(c);
+    g.onMessage(JSON.stringify(id === "h" ? { t: "helloHost" } : { t: "helloPlayer", name: id }), c);
+    return c;
+  };
+  const drop = (c: FakeConn) => {
+    cs.splice(cs.indexOf(c), 1);
+    g.onClose(c);
+  };
+  const h = join("h");
+  const [, , , d] = ["a", "b", "c", "d"].map(join);
+  const dId = g.pidOf(d)!;
+  g.onMessage(JSON.stringify({ t: "settings", settings: { rounds: ["warmup", "emoji"] } }), h);
+  drop(d);
+  g.onMessage(JSON.stringify({ t: "start" }), h);
+  assert.equal(g.state.phase, "roundIntro");
+  g.advance(); // the intro's timer runs out
+  assert.equal(g.state.phase, "roundIntro", "the round waits for a sleeping phone");
+  assert.deepEqual(g.hostView().waitingFor, [dId], "the big screen shows who it waits for");
+  await new Promise((res) => setTimeout(res, 150)); // well past the drop grace: still waiting
+  assert.equal(g.state.phase, "roundIntro", "no timer gives up on them");
+  const d2 = join("d"); // the phone wakes up
+  assert.deepEqual(g.hostView().waitingFor, [], "everyone's here");
+  await new Promise((res) => setTimeout(res, 30)); // the "everyone's here" beat
+  assert.equal(g.state.phase, "answering", "and the round starts by itself");
+  assert.ok(g.state.rounds[0].matchups.some((m) => m.playerIds.includes(dId)), "with prompts for the phone that woke up");
+
+  // Next round: d sleeps again; the facilitator's first Next shows the wait, the second goes on.
+  drop(d2);
+  for (let i = 0; i < 50 && g.state.roundIndex === 0; i++) g.advance();
+  assert.equal(g.state.phase, "roundIntro");
+  g.onMessage(JSON.stringify({ t: "next" }), h);
+  assert.equal(g.state.phase, "roundIntro", "the first Next shows who's missing");
+  assert.equal(g.playerView(g.pidOf(cs.find((c) => c.id === "a")!)!).phase, "roundIntro");
+  g.onMessage(JSON.stringify({ t: "next" }), h);
+  assert.equal(g.state.phase, "answering", "the second Next starts without them");
+  const r = g.state.rounds[1];
+  assert.ok(!r.matchups.some((m) => m.playerIds.includes(dId)), "no prompts for an excused player");
+  assert.equal(r.matchups.length, 3);
+  join("d"); // awake again mid-round: joins two of the matchups as a third answer
+  const mine = r.matchups.filter((m) => m.playerIds.includes(dId));
+  assert.equal(mine.length, 2, "a late phone gets as many prompts as everyone else");
+  assert.ok(mine.every((m) => m.playerIds.length === 3 && m.answers.length === 3 && m.answers[2] === null));
+  assert.ok(g.hostView().expectedIds.includes(dId), "and the round waits for their answers");
+  assert.equal(g.playerView(dId).tasks?.length, 2);
+  g.dispose();
+}
+
 // Leaving from the phone: lobby only; the player is gone and the big screens are told.
 {
   const cs: FakeConn[] = [];

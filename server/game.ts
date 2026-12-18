@@ -208,6 +208,10 @@ interface GameState {
   maxScreens?: number;
   /** Device id → player id, for someone who came back on another tab or browser. */
   aliases: Record<string, string>;
+  /** roundIntro is over but someone's phone is offline: the round waits for them (or for the facilitator's Next). */
+  waiting?: boolean;
+  /** Offline players the facilitator chose to go on without; nobody waits for them until they come back. */
+  excused?: string[];
 }
 
 /** host: runs the game. screen: an extra big screen that only watches. player: a phone, acting as player `pid`. */
@@ -244,6 +248,8 @@ const KUDOS_WAIT_MS = 3000;
  */
 const DROP_GRACE_MS = 45_000;
 const REACTION_GAP_MS = 500;
+/** When the last missing phone is back: this long on "everyone's here" before the round starts. */
+const WAKE_BEAT_MS = 1500;
 const MAX_CLAIMABLE = 5;
 
 function multiplier(kind: RoundKind, occurrence: number) {
@@ -508,7 +514,49 @@ export class GameRoom {
     p.connected = true;
     this.droppedAt.delete(p.id);
     conn.setState({ role: "player", pid: p.id });
+    this.welcomeBack(p);
     this.commit();
+  }
+
+  /**
+   * A player's phone is back (woke up, new tab). If the round is waiting for
+   * them, go on once everyone is here; if it's already being written, give them
+   * a seat in it instead of making them sit it out.
+   */
+  welcomeBack(p: Player) {
+    const s = this.state;
+    if (p.audience) return;
+    if (s.excused?.includes(p.id)) s.excused = s.excused.filter((id) => id !== p.id);
+    if (s.phase === "roundIntro" && s.waiting && this.missingIds().length === 0) {
+      // A beat for the big screen to show "everyone's here" before the round starts.
+      s.deadline = Date.now() + WAKE_BEAT_MS * this.timeScale;
+      this.armTimer();
+    }
+    if (s.phase === "answering") this.lateJoin(p.id);
+  }
+
+  /** Players (not audience) whose phones are offline and who haven't been excused. */
+  missingIds(): string[] {
+    const excused = new Set(this.state.excused ?? []);
+    return this.state.players.filter((p) => !p.audience && !p.connected && !excused.has(p.id)).map((p) => p.id);
+  }
+
+  /**
+   * Someone who wasn't there when the prompts were handed out joins a
+   * head-to-head round that is still being written: they become the third
+   * answer in as many two-way matchups as everyone else has prompts.
+   */
+  lateJoin(id: string) {
+    const round = this.round();
+    if (!round || !isHeadToHead(round.kind) || round.matchups.length === 0) return;
+    if (round.matchups.some((m) => m.playerIds.includes(id))) return;
+    const first = round.matchups[0].playerIds[0];
+    const each = round.matchups.filter((m) => m.playerIds.includes(first)).length;
+    const seats = shuffle(round.matchups.filter((m) => m.playerIds.length === 2)).slice(0, each);
+    for (const m of seats) {
+      m.playerIds.push(id);
+      m.answers.push(null);
+    }
   }
 
   /** The wanted avatar if it's valid and free, otherwise a free one. */
@@ -614,6 +662,7 @@ export class GameRoom {
         const plan = planRounds(s.settings, playing);
         if (plan.length === 0) return;
         s.plan = plan;
+        s.excused = [];
         s.rounds = [];
         s.roundIndex = 0;
         s.usedPrompts = [];
@@ -630,7 +679,7 @@ export class GameRoom {
         break;
       }
       case "next":
-        this.advance();
+        this.advance(true);
         break;
       case "hold":
         this.toggleHold();
@@ -839,7 +888,9 @@ export class GameRoom {
     const round = this.round()!;
     if (isHeadToHead(round.kind)) {
       // Someone reconnecting right now (a phone waking up) still gets prompts.
-      const players = shuffle(this.state.players.filter((p) => !p.audience && this.present(p.id)));
+      // Players the facilitator went on without get a seat when they come back (lateJoin).
+      const excused = new Set(this.state.excused ?? []);
+      const players = shuffle(this.state.players.filter((p) => !p.audience && this.present(p.id) && !excused.has(p.id)));
       // Head-to-head needs two people; skip the round if everyone else left.
       if (players.length < 2) return this.nextRound();
       const groups = groupPlayers(
@@ -1306,11 +1357,24 @@ export class GameRoom {
     return [...this.room.getConnections()].filter((c) => (c.state as ConnState)?.role === "screen").length;
   }
 
-  /** Host pressed "next", or a timer ran out. */
-  advance() {
-    switch (this.state.phase) {
-      case "roundIntro":
+  /** Host pressed "next" (manual), or a timer ran out. */
+  advance(manual = false) {
+    const s = this.state;
+    switch (s.phase) {
+      case "roundIntro": {
+        // A phone that slept through the intro would miss the round: wait for it.
+        // The facilitator's first Next shows who's missing, the second goes on without them.
+        const missing = this.missingIds();
+        if (missing.length > 0 && !(manual && s.waiting)) {
+          s.waiting = true;
+          s.deadline = null;
+          s.pausedMs = null;
+          this.armTimer();
+          return;
+        }
+        if (manual && missing.length) s.excused = [...new Set([...(s.excused ?? []), ...missing])];
         return this.beginAnswering();
+      }
       case "answering":
         return this.endAnswering();
       case "matchupIntro":
@@ -1365,6 +1429,7 @@ export class GameRoom {
 
   setPhase(phase: Phase, durationMs: number | null, say: SpeechClip[] | null = null) {
     this.state.phase = phase;
+    this.state.waiting = false;
     this.phaseAt = Date.now();
     this.state.say = say;
     this.state.deadline = durationMs === null ? null : Date.now() + durationMs * this.timeScale;
@@ -1686,6 +1751,7 @@ export class GameRoom {
       expectedIds: this.expectedIds(),
       speechAvailable: !!this.speech?.enabled,
       ...(s.say?.length ? { say: s.say } : {}),
+      ...(s.phase === "roundIntro" && s.waiting ? { waitingFor: this.missingIds() } : {}),
     };
     if (round && ["matchupIntro", "voting", "matchupResult"].includes(s.phase)) {
       const m = round.matchups[s.matchupIndex];
@@ -1747,6 +1813,7 @@ export class GameRoom {
         canStart: s.phase === "lobby" && this.connectedPlayers().length >= MIN_PLAYERS && plan.length > 0,
         timed: s.deadline !== null,
         paused: s.pausedMs !== null,
+        ...(s.phase === "roundIntro" && s.waiting ? { waiting: this.missingIds().length } : {}),
         roundNumber: s.roundIndex + 1,
         roundCount: plan.length,
         ...(matchPhase && round
